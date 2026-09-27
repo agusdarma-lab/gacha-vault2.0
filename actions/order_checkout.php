@@ -1,16 +1,13 @@
 <?php
-// actions/order_checkout.php
 session_start();
 require_once __DIR__ . '/../config/database.php';
 
-// 1. Pastikan pengguna sudah login
 if (!isset($_SESSION['user_id'])) {
     $_SESSION['error_login'] = "Silakan masuk ke akun terlebih dahulu sebelum membeli barang.";
     header("Location: ../auth/login.php");
     exit;
 }
 
-// 2. Pastikan metode pengiriman data adalah POST
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header("Location: ../index.php");
     exit;
@@ -25,10 +22,8 @@ if (!$item_id) {
 }
 
 try {
-    // 3. Mulai Database Transaction untuk mencegah race condition (dobel order)
     $pdo->beginTransaction();
 
-    // Periksa status dan kepemilikan barang
     $stmt = $pdo->prepare("
         SELECT id, seller_id, title, price, status 
         FROM items 
@@ -38,19 +33,16 @@ try {
     $stmt->execute(['id' => $item_id]);
     $item = $stmt->fetch();
 
-    // Validasi keberadaan barang
     if (!$item) {
         $pdo->rollBack();
         die("Barang tidak ditemukan di katalog.");
     }
 
-    // Cegah penjual membeli barang miliknya sendiri
     if ($item['seller_id'] == $buyer_id) {
         $pdo->rollBack();
         die("Kamu tidak dapat membeli barang jualanmu sendiri.");
     }
 
-    // Pastikan barang masih berstatus 'Available'
     if ($item['status'] !== 'Available') {
         $pdo->rollBack();
         $_SESSION['order_error'] = "Maaf, barang ini baru saja dipesan oleh pembeli lain.";
@@ -58,11 +50,9 @@ try {
         exit;
     }
 
-    // 4. Ubah status barang di tabel items menjadi 'Booked'
     $update_item = $pdo->prepare("UPDATE items SET status = 'Booked' WHERE id = :id");
     $update_item->execute(['id' => $item_id]);
 
-    // 5. Masukkan data pesanan baru ke tabel orders (Status awal: Pending)
     $create_order = $pdo->prepare("
         INSERT INTO orders (buyer_id, item_id, status) 
         VALUES (:buyer_id, :item_id, 'Pending')
@@ -72,7 +62,6 @@ try {
         'item_id'  => $item_id
     ]);
 
-    // Simpan semua perubahan
     $pdo->commit();
 
     $_SESSION['order_success'] = "Pesanan berhasil dibuat! Segera konfirmasi pembayaran dummy untuk memanggil kurir isekai.";

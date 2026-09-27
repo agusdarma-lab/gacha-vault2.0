@@ -1,9 +1,7 @@
 <?php
-// actions/wishlist_add.php
 session_start();
 require_once __DIR__ . '/../config/database.php';
 
-// Pastikan pengguna telah login dan request dikirim via POST
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../auth/login.php");
     exit;
@@ -18,7 +16,6 @@ $user_id     = $_SESSION['user_id'];
 $category_id = filter_input(INPUT_POST, 'category_id', FILTER_VALIDATE_INT);
 $series_name = trim($_POST['series_name'] ?? '');
 
-// Validasi input
 if (empty($category_id) || empty($series_name)) {
     $_SESSION['wish_error'] = "Pilih kategori dan masukkan nama seri anime buruanmu.";
     header("Location: ../dashboard_buyer.php");
@@ -26,7 +23,6 @@ if (empty($category_id) || empty($series_name)) {
 }
 
 try {
-    // Cegah duplikasi wishlist yang persis sama untuk user yang sama
     $check_stmt = $pdo->prepare("
         SELECT id FROM wishlists 
         WHERE user_id = :user_id AND category_id = :category_id AND LOWER(series_name) = LOWER(:series_name)
@@ -44,7 +40,6 @@ try {
         exit;
     }
 
-    // Insert data ke tabel wishlists
     $insert_stmt = $pdo->prepare("
         INSERT INTO wishlists (user_id, category_id, series_name) 
         VALUES (:user_id, :category_id, :series_name)

@@ -1,9 +1,7 @@
 <?php
-// actions/item_update.php
 session_start();
 require_once __DIR__ . '/../config/database.php';
 
-// Pastikan login dan request via POST
 if (!isset($_SESSION['user_id'])) {
     header("Location: ../auth/login.php");
     exit;
@@ -37,7 +35,6 @@ if (!in_array($condition_badge, $allowed_conditions)) {
 }
 
 try {
-    // Verifikasi kepemilikan barang dan status
     $stmt = $pdo->prepare("SELECT id, image_path, status FROM items WHERE id = :id AND seller_id = :seller_id LIMIT 1");
     $stmt->execute(['id' => $item_id, 'seller_id' => $seller_id]);
     $current_item = $stmt->fetch();
@@ -52,7 +49,6 @@ try {
 
     $image_to_save = $current_item['image_path'];
 
-    // Cek apakah ada file foto baru yang diunggah
     if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
         $file_tmp  = $_FILES['image']['tmp_name'];
         $file_size = $_FILES['image']['size'];
@@ -66,7 +62,7 @@ try {
             exit;
         }
 
-        if ($file_size > 2097152) { // 2MB
+        if ($file_size > 2097152) {
             $_SESSION['error_item_edit'] = "Ukuran gambar melebihi batas 2 MB.";
             header("Location: ../item_edit.php?id=" . $item_id);
             exit;
@@ -77,7 +73,6 @@ try {
         $target_file  = $upload_dir . $new_filename;
 
         if (move_uploaded_file($file_tmp, $target_file)) {
-            // Hapus berkas gambar fisik lama jika bukan URL internet
             if (!filter_var($current_item['image_path'], FILTER_VALIDATE_URL) && !empty($current_item['image_path'])) {
                 $old_file = $upload_dir . $current_item['image_path'];
                 if (file_exists($old_file)) {
@@ -88,7 +83,6 @@ try {
         }
     }
 
-    // Eksekusi UPDATE ke database
     $upd_stmt = $pdo->prepare("
         UPDATE items 
         SET 

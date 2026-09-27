@@ -1,5 +1,4 @@
 <?php
-// actions/gacha_claim.php
 session_start();
 require_once __DIR__ . '/../config/database.php';
 
@@ -24,7 +23,6 @@ if (!$gacha_id || empty($address)) {
 }
 
 try {
-    // Pastikan hadiah milik user bersangkutan dan belum pernah diklaim
     $check_stmt = $pdo->prepare("
         SELECT id FROM user_gachas 
         WHERE id = :id AND user_id = :user_id AND status = 'Unclaimed' AND type = 'Physical'
@@ -38,7 +36,6 @@ try {
         exit;
     }
 
-    // Update alamat dan ubah status langsung menjadi Claimed
     $upd = $pdo->prepare("
         UPDATE user_gachas 
         SET shipping_address = :address, status = 'Claimed' 

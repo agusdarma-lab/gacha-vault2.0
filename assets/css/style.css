@@ -1,24 +1,16 @@
-/* ==========================================================================
-   GACHAVAULT - PRIMARY STYLESHEET
-   Palette: Shikkoku, Geppaku, Akane-iro, Ai-iro, Tetsukon
-   ========================================================================== */
-
 :root {
-  /* Palet Warna Tradisional Jepang */
-  --shikkoku: #0B131A;   /* 漆黒 - PMS Black 6C: Latar teks utama & elemen gelap pekat */
-  --geppaku: #ECEEF2;    /* 月白 - PMS 663C: Latar belakang halaman & kontras lembut */
-  --akane-iro: #C22B38;  /* 茜色 - PMS 1805C: Aksen primer, tombol Gacha, label harga, alert */
-  --ai-iro: #0E5B8E;     /* 藍色 - PMS 7693C: Warna interaktif, tombol sekunder, link aktif */
-  --tetsukon: #0C2B40;   /* 鉄紺 - PMS 2965C: Navigasi, header kartu, borders, dark accents */
+  --shikkoku: #0B131A;
+  --geppaku: #ECEEF2;
+  --akane-iro: #C22B38;
+  --ai-iro: #0E5B8E;
+  --tetsukon: #0C2B40;
 
-  /* Neutral Helper Colors */
   --white: #FFFFFF;
   --gray-border: #D8DCE3;
   --text-muted: #64748B;
   --bg-card: #FFFFFF;
 }
 
-/* 1. Reset Dasar & Tipografi */
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -50,7 +42,6 @@ img {
   display: block;
 }
 
-/* 2. Tata Letak Container */
 .container {
   max-width: 1200px;
   margin: 0 auto;
@@ -63,7 +54,6 @@ main {
   padding: 30px 0 50px;
 }
 
-/* 3. Header & Navigasi */
 header {
   background-color: var(--tetsukon);
   border-bottom: 3px solid var(--akane-iro);
@@ -123,7 +113,6 @@ header {
   gap: 12px;
 }
 
-/* Gacha Point Token */
 .gacha-badge {
   background: linear-gradient(135deg, var(--akane-iro), #d93d4a);
   color: var(--white);
@@ -142,7 +131,6 @@ header {
   filter: brightness(1.1);
 }
 
-/* 4. Tombol / Button Styles */
 .btn {
   display: inline-block;
   padding: 8px 16px;
@@ -186,7 +174,6 @@ header {
   color: var(--white);
 }
 
-/* 5. Hero Banner & Kategori */
 .hero {
   background: linear-gradient(rgba(12, 43, 64, 0.9), rgba(11, 19, 26, 0.95)), 
               url('https://images.unsplash.com/photo-1578632767115-351597cf2477?w=1200&auto=format&fit=crop&q=60');
@@ -237,7 +224,6 @@ header {
   border-color: var(--tetsukon);
 }
 
-/* 6. Grid Katalog & Kartu Barang (OLX Style) */
 .section-header {
   display: flex;
   justify-content: space-between;
@@ -289,7 +275,6 @@ header {
   object-fit: cover;
 }
 
-/* 7. Fitur Khusus: Mystery Box & Badges */
 .card-img.mystery-blur {
   filter: blur(14px) brightness(0.65);
   transform: scale(1.1);
@@ -323,9 +308,9 @@ header {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
-.badge-mib { background-color: #2E7D32; }   /* Mint In Box: Hijau Aman */
-.badge-bib { background-color: #E65100; }   /* Back In Box: Oranye */
-.badge-loose { background-color: var(--akane-iro); } /* Loose: Merah Akane-iro */
+.badge-mib { background-color: #2E7D32; }
+.badge-bib { background-color: #E65100; }
+.badge-loose { background-color: var(--akane-iro); }
 
 .card-body {
   padding: 12px 14px;
@@ -381,7 +366,6 @@ header {
   max-width: 110px;
 }
 
-/* 8. Indikator Match% (Wishlist Matcher) */
 .match-indicator {
   display: inline-flex;
   align-items: center;
@@ -395,7 +379,6 @@ header {
   font-weight: 700;
 }
 
-/* 9. Form CRUD & Kotak Autentikasi */
 .form-box {
   background-color: var(--white);
   border: 1px solid var(--gray-border);
@@ -433,7 +416,6 @@ header {
   box-shadow: 0 0 0 2px rgba(14, 91, 142, 0.15);
 }
 
-/* 10. Tabel Transaksi / Dashboard Orders */
 .table-responsive {
   overflow-x: auto;
   background-color: var(--white);
@@ -464,7 +446,6 @@ header {
   background-color: rgba(236, 238, 242, 0.5);
 }
 
-/* Status Transaksi Kurir Wibu */
 .status-pill {
   display: inline-block;
   padding: 3px 8px;
@@ -478,7 +459,6 @@ header {
 .status-shipping { background-color: #E0E7FF; color: var(--tetsukon); }
 .status-completed { background-color: #D1FAE5; color: #065F46; }
 
-/* 11. Footer */
 footer {
   background-color: var(--shikkoku);
   color: var(--geppaku);
@@ -489,7 +469,6 @@ footer {
   margin-top: auto;
 }
 
-/* 12. Media Queries (Responsif) */
 @media (max-width: 768px) {
   .navbar {
     flex-wrap: wrap;

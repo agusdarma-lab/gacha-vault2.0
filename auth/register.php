@@ -1,10 +1,8 @@
 <?php
-// auth/register.php
 $is_subfolder = true;
 $page_title   = "Daftar Akun Kolektor";
 require_once __DIR__ . '/../includes/header.php';
 
-// Jika pengguna sudah login, arahkan langsung ke beranda
 if (isset($_SESSION['user_id'])) {
     header("Location: ../index.php");
     exit;
@@ -24,7 +22,6 @@ unset($_SESSION['error_register'], $_SESSION['success_register']);
             Bergabunglah dengan bursa barter &amp; jual beli koleksi anime GachaVault.
         </p>
 
-        <!-- Alert Notifikasi Error/Sukses -->
         <?php if (!empty($error_msg)): ?>
             <div style="background-color: #FEE2E2; border: 1px solid var(--akane-iro); color: var(--akane-iro); padding: 10px 12px; border-radius: 6px; font-size: 0.85rem; margin-bottom: 16px;">
                 <?= htmlspecialchars($error_msg); ?>
