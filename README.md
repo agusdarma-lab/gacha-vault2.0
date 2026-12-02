@@ -112,7 +112,7 @@ php artisan test
   - `PointService` is the only code that changes `users.gacha_points`. Every credit or debit locks the user row, refuses a negative balance and writes a `point_transactions` ledger row with `balance_after`.
   - `OrderService` is a state machine over the `OrderStatus` enum (pending, paid, shipping, completed, cancelled) with row locks on the order and item. Completing an order marks the item sold and awards points once per order, respecting the minimum price and daily cap. Cancellation and expiry return the item to available.
   - `GachaService` draws in one transaction: lock user, check balance, weighted `random_int` pick, insert the draw with a reward-name snapshot, then debit. Claims and admin shipping are atomic conditional updates.
-  - `MatchService` computes the wishlist match percentage on a seller profile with a single SQL query over normalized `series_key` columns.
+  - `MatchService` computes the wishlist match percentage on a profile with a single SQL query over normalized `series_key` columns. A wishlist entry matches when the other user sells an available item for it or has the same entry on their own wishlist.
   - `ItemService` stores uploads on the `public` disk with hashed names and removes replaced files.
 - **Enums** (`app/Enums`) carry the labels and badge tones used in the UI.
 - **Domain errors** extend `App\Exceptions\DomainException` and are turned into flash errors in `bootstrap/app.php`. Unexpected exceptions are logged and users see a generic message or a styled 403, 404, 419, 429 or 500 page.

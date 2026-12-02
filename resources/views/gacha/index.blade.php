@@ -17,7 +17,7 @@
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="space-y-6 lg:col-span-2">
             <section class="overflow-hidden rounded-3xl bg-tetsukon px-6 py-10 text-center text-white shadow-lg sm:px-10">
-                <span class="mx-auto flex size-24 items-center justify-center rounded-full bg-akane-iro text-5xl shadow-lg ring-8 ring-white/10">
+                <span class="mx-auto flex size-24 items-center justify-center rounded-full bg-akane-iro text-5xl shadow-lg ring-8 ring-white/10 motion-safe:animate-altar-float">
                     <i class="fa-solid fa-dice-d20" aria-hidden="true"></i>
                 </span>
                 <h2 class="mt-6 text-2xl font-extrabold text-white">Satu tarikan, satu takdir</h2>
@@ -28,7 +28,7 @@
                         <i class="fa-solid fa-coins text-amber-300" aria-hidden="true"></i>Saldo kamu: {{ number_format($balance, 0, ',', '.') }} poin
                     </p>
 
-                    <form method="POST" action="{{ route('gacha.draw') }}" class="mt-6">
+                    <form method="POST" action="{{ route('gacha.draw') }}" class="mt-6" data-gacha-form>
                         @csrf
                         <x-button size="lg" icon="fa-wand-magic-sparkles" :disabled="! $canDraw">Tarik Gacha</x-button>
                     </form>
@@ -101,4 +101,12 @@
             </x-slot:footer>
         </x-card>
     </div>
+
+    @auth
+        @include('gacha.partials.charge-dialog')
+
+        @if ($result)
+            @include('gacha.partials.reveal-dialog', ['result' => $result])
+        @endif
+    @endauth
 @endsection

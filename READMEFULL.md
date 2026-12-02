@@ -41,7 +41,8 @@ Konsep utamanya:
 - Penjual memajang barang. Pembeli memesan, membayar (pembayaran **dummy**, tanpa payment gateway sungguhan), penjual mengirim, lalu pembeli mengonfirmasi barang diterima.
 - Setiap transaksi yang **selesai** memberi **poin gacha** kepada pembeli dan penjual, dengan aturan anti-kecurangan: hanya sekali per pesanan, ada harga minimum, dan ada batas poin per hari.
 - Poin dipakai untuk **menarik gacha**. Hadiahnya bisa barang fisik (dikirim admin setelah pengguna mengisi alamat), wallpaper digital (diunduh lewat route khusus pemilik), atau zonk (tidak dapat apa-apa).
-- Pengguna bisa membuat **wishlist** (kategori + seri anime). Di profil penjual, pengguna yang login melihat **persentase kecocokan** antara wishlist-nya dan barang tersedia milik penjual tersebut.
+- Pengguna bisa membuat **wishlist** (kategori + seri anime). Di profil penjual, pengguna yang login melihat **persentase kecocokan** antara wishlist-nya dengan **barang tersedia** milik penjual tersebut **dan wishlist** penjual tersebut (minat yang sama).
+- Tarikan gacha punya **animasi** (altar bergetar, kapsul terbuka, efek berbeda per jenis hadiah).
 - Ada **panel admin** untuk melihat ringkasan dan menandai hadiah fisik sudah dikirim.
 
 Bahasa: kode, nama variabel, dan komentar memakai **bahasa Inggris**. Semua teks yang dilihat pengguna memakai **bahasa Indonesia** dengan nada ringan bertema isekai (petualang, guild, altar, dunia lain).
@@ -187,7 +188,8 @@ gacha-vault/
 ├── public/images/item-placeholder.svg  # gambar cadangan barang tanpa foto
 ├── resources/
 │   ├── css/app.css                     # Tailwind + token warna
-│   ├── js/app.js
+│   ├── js/app.js                       # hanya mengimpor gacha.js
+│   ├── js/gacha.js                     # animasi altar gacha (bagian 8.13a)
 │   └── views/
 │       ├── layouts/app.blade.php       # layout utama
 │       ├── partials/{navbar,footer}.blade.php
@@ -198,6 +200,7 @@ gacha-vault/
 │       ├── sellers/show.blade.php
 │       ├── dashboard/{buyer,seller}.blade.php
 │       ├── gacha/{index,history}.blade.php
+│       ├── gacha/partials/{charge-dialog,reveal-dialog}.blade.php  # dialog animasi gacha
 │       ├── admin/claims.blade.php
 │       └── errors/{layout,403,404,419,429,500}.blade.php
 ├── routes/
@@ -207,7 +210,8 @@ gacha-vault/
 │   ├── AuthorizationTest.php
 │   ├── GachaTest.php
 │   ├── OrderFlowTest.php
-│   └── PointsAwardTest.php
+│   ├── PointsAwardTest.php
+│   └── WishlistMatchTest.php
 ├── CLAUDE.md                           # aturan proyek dan problem register
 ├── README.md                           # panduan singkat setup
 └── READMEFULL.md                       # dokumen ini
@@ -579,27 +583,47 @@ Hasilnya: maksimal 200 poin dari transaksi per user per hari. Ini mencegah *poin
 - `DELETE /wishlists/{wishlist}`: hanya pemilik (`WishlistPolicy`).
 
 ### 8.12 Persentase kecocokan (`MatchService::forViewer`)
-Definisi: persentase wishlist milik **pengunjung** yang cocok dengan minimal satu barang `available` (tidak soft-deleted) milik **penjual**. Cocok berarti:
-- `category_id` sama, **dan**
-- `item.series_key` mengandung `wishlist.series_key` **atau** sebaliknya (case-insensitive karena keduanya sudah lowercase).
+Definisi: persentase wishlist milik **pengunjung** yang cocok dengan user yang profilnya dibuka. Satu baris wishlist pengunjung dihitung **cocok** kalau memenuhi **salah satu**:
+1. **Ada di etalase**: user itu punya minimal satu barang `available` (tidak soft-deleted), **atau**
+2. **Ada di wishlist-nya**: user itu juga punya wishlist dengan minat yang sama.
+
+Pada kedua kasus, "sama" berarti `category_id` sama **dan** `series_key` salah satunya mengandung yang lain (case-insensitive karena keduanya sudah dinormalisasi lowercase + squish). Contoh: wishlist `naruto` cocok dengan barang `Naruto Shippuden`; `Chainsaw Man` cocok dengan `  chainsaw   MAN `.
+
+Satu wishlist yang cocok lewat dua jalur tetap dihitung **satu kali**.
 
 Dihitung dengan **satu query SQL**:
 ```sql
 SELECT COUNT(*) AS total,
-  COALESCE(SUM(CASE WHEN EXISTS (
-    SELECT 1 FROM items i
-    WHERE i.seller_id = :seller AND i.status = 'available' AND i.deleted_at IS NULL
-      AND i.category_id = w.category_id
-      AND ( i.series_key LIKE CONCAT('%', <escape(w.series_key)>, '%') ESCAPE '!'
-         OR w.series_key LIKE CONCAT('%', <escape(i.series_key)>, '%') ESCAPE '!' )
-  ) THEN 1 ELSE 0 END), 0) AS matched
-FROM wishlists w WHERE w.user_id = :viewer
+  COALESCE(SUM(t.in_items OR t.in_wishlist), 0) AS matched,
+  COALESCE(SUM(t.in_items), 0)    AS in_items,
+  COALESCE(SUM(t.in_wishlist), 0) AS in_wishlist
+FROM (
+  SELECT
+    EXISTS (SELECT 1 FROM items i
+            WHERE i.seller_id = :seller AND i.status = 'available' AND i.deleted_at IS NULL
+              AND i.category_id = w.category_id
+              AND <overlap(i.series_key, w.series_key)>) AS in_items,
+    EXISTS (SELECT 1 FROM wishlists sw
+            WHERE sw.user_id = :seller AND sw.category_id = w.category_id
+              AND <overlap(sw.series_key, w.series_key)>) AS in_wishlist
+  FROM wishlists w WHERE w.user_id = :viewer
+) t
 ```
-`escape(x)` = `REPLACE(REPLACE(REPLACE(x,'!','!!'),'%','!%'),'_','!_')`, sehingga wishlist berisi `%` atau `_` tidak menjadi wildcard.
+- `overlap(a, b)` = `a LIKE CONCAT('%', escape(b), '%') ESCAPE '!' OR b LIKE CONCAT('%', escape(a), '%') ESCAPE '!'`.
+- `escape(x)` = `REPLACE(REPLACE(REPLACE(x,'!','!!'),'%','!%'),'_','!_')`, sehingga wishlist berisi `%` atau `_` tidak menjadi wildcard.
 
-Hasil: `null` kalau pengunjung tidak punya wishlist, atau `['matched', 'total', 'percentage']` dengan persentase dibulatkan. Ditampilkan komponen `<x-match-meter>` memakai elemen `<progress>`.
+Hasil: `null` kalau pengunjung tidak punya wishlist. Selain itu `['matched', 'total', 'percentage', 'in_items', 'in_wishlist']`, dengan persentase dibulatkan. Ditampilkan oleh komponen `<x-match-meter>` memakai elemen `<progress>` dan dua chip rincian: "N ada di etalasenya" dan "N juga ada di wishlist-nya".
 
-Contoh data demo: `mei` melihat profil `sakura` mendapat **50%** (2 dari 4: Jujutsu Kaisen action figure dan One Piece kartu cocok).
+**Riwayat bug (sudah diperbaiki):** versi awal hanya membandingkan wishlist dengan **barang tersedia**. Akibatnya, dua user dengan wishlist identik (misal Action Figure + Chainsaw Man) tetap mendapat 0% kalau salah satunya tidak sedang menjual barang itu. Sekarang wishlist yang sama juga dihitung (jalur 2).
+
+Contoh data demo:
+
+| Pengunjung, lalu profil | Hasil | Penjelasan |
+|---|---|---|
+| `mei` ke `sakura` | 50% (2 dari 4) | Jujutsu Kaisen action figure dan One Piece kartu ada di etalase |
+| `ren` ke `sakura` | 33% (1 dari 3) | keduanya punya wishlist Action Figure Chainsaw Man |
+| `sakura` ke `ren` | 100% (1 dari 1) | ren menjual dan juga menginginkan Action Figure Chainsaw Man |
+| `yuki` ke `ren` | 100% (2 dari 2) | Hololive badge di etalase; Naruto Shippuden cocok dengan wishlist Naruto milik ren |
 
 ### 8.13 Gacha: menarik
 1. `GET /gacha` (publik): biaya per tarikan, saldo (kalau login), dan tabel peluang yang **dihitung dari bobot DB** (`GachaService::rates()`, persentase 1 desimal). Tombol tarik `disabled` kalau saldo kurang. Tamu melihat tombol login.
@@ -610,6 +634,36 @@ Contoh data demo: `mei` melihat profil `sakura` mendapat **50%** (2 dari 4: Juju
    - Insert `gacha_draws` dengan snapshot nama, `kind`, `download_url`, dan status (`none` untuk zonk, selain itu `unclaimed`).
    - `PointService::debit(user, cost, GachaDraw, draw)`, sehingga ledger mencatat `gacha_draw_id`.
 3. Redirect ke `/gacha` dengan `session('gacha_result') = draw_id` dan flash sukses (atau flash error untuk zonk). Halaman menampilkan kartu "Hasil tarikan terakhir" setelah memverifikasi draw itu milik user. **Poin tidak pernah disimpan di session**, hanya id hasil tarikan.
+4. **Animasi** (lihat 8.13a). Hasil **selalu ditentukan server**; animasi hanya tampilan.
+
+### 8.13a Animasi gacha
+File: `resources/js/gacha.js` (diimpor `resources/js/app.js`), `resources/views/gacha/partials/charge-dialog.blade.php`, `resources/views/gacha/partials/reveal-dialog.blade.php`, dan keyframe di `resources/css/app.css`.
+
+Alurnya dua tahap, keduanya memakai elemen `<dialog>` (`showModal()`):
+
+1. **Pengisian altar (sebelum request).** Form tarik punya atribut `data-gacha-form`. Saat submit, JavaScript menahan submit, menonaktifkan tombol (mencegah klik ganda), lalu membuka dialog `data-gacha-charge`:
+   - Ikon dadu bergoyang (`animate-altar-shake`), lingkaran cahaya berdenyut (`animate-ping`), tiga bintang mengorbit (`animate-altar-orbit`), dan tiga titik memantul.
+   - Teks berganti setiap 650 ms dari atribut `data-lines`: "Menyalakan lingkaran sihir...", "Roh altar sedang memilih takdirmu...", "Kapsul mulai bergetar...", "Sedikit lagi, tahan napas...".
+   - Setelah 1,9 detik baru `form.submit()` dipanggil. Tombol Escape diabaikan karena tarikan sedang diproses. Kalau halaman dikembalikan dari back/forward cache (`pageshow`), tombol diaktifkan lagi.
+2. **Pembukaan kapsul (setelah redirect).** Kalau ada `$result` (draw baru, dari flash `gacha_result`), `reveal-dialog` dirender dan langsung dibuka:
+   - Fase 1, `data-gacha-capsule`: kapsul (`fa-egg`) berguncang sekitar 0,95 detik (`animate-capsule-rattle`).
+   - Fase 2, `data-gacha-prize`: kelas `hidden` diganti `flex`. Ikon hadiah muncul memantul (`animate-capsule-pop`), lalu teks naik (`animate-reveal-rise`).
+   - Tombol "Lanjut" (`<form method="dialog">`) atau klik di backdrop menutup dialog. Kartu hasil biasa tetap ada di halaman.
+
+Efek per jenis hadiah:
+
+| Jenis | Warna orb | Efek | Teks |
+|---|---|---|---|
+| Physical | amber/emas | cincin putus-putus berputar (`animate-rays-spin`), cahaya berdenyut, 8 percikan memancar (`animate-sparkle-burst`) | "Cahaya emas memancar!" |
+| Wallpaper | `ai-iro` | 8 percikan biru | "Gulungan lukisan terbuka!" |
+| Zonk | slate | ikon `fa-face-dizzy` bergoyang (`animate-zonk-wobble`) dan awan asap naik (`animate-smoke-puff`); tanpa percikan | "Puff! Altarnya cuma batuk." |
+
+Percikan dibuat dari 8 pembungkus dengan kelas rotasi Tailwind (`rotate-0` sampai `rotate-[315deg]`). Masing-masing berisi titik yang bergerak `translateY(-92px)` lalu memudar, jadi tidak perlu `style=`.
+
+Aturan:
+- Semua kelas animasi memakai varian `motion-safe:`. Pengguna dengan `prefers-reduced-motion` tidak melihat gerakan, dan jeda JS dipersingkat (300 ms dan 0 ms).
+- **Tanpa JavaScript** form tetap submit biasa dan kartu hasil tetap tampil.
+- Token animasi didefinisikan di blok `@theme` (`--animate-*` + `@keyframes`), sehingga bisa dipakai sebagai kelas `animate-*`.
 
 ### 8.14 Gacha: riwayat, klaim, unduh
 - `GET /gacha/history`: daftar tarikan (15 per halaman) dengan badge status.
@@ -733,7 +787,9 @@ wallpaperUrl(User $user, GachaDraw $draw): string
 
 ### `MatchService`
 ```php
-forViewer(User $viewer, User $seller): ?array   // ['matched' => int, 'total' => int, 'percentage' => int] atau null
+forViewer(User $viewer, User $seller): ?array
+// ['matched' => int, 'total' => int, 'percentage' => int, 'in_items' => int, 'in_wishlist' => int] atau null
+// cocok = ada di etalase (barang available) ATAU ada di wishlist user tersebut
 ```
 
 ### `App\Support\Money`
@@ -793,6 +849,7 @@ Saat batas terlampaui, pengguna diarahkan kembali dengan flash error, bukan hala
 - **Tidak ada emoji** di UI, seed, pesan, kode, maupun dokumen. Ikon hanya dari Font Awesome (`<i class="fa-solid fa-...">` dengan `aria-hidden="true"`).
 - Layout responsif. Menu mobile memakai elemen `<details>` sehingga tidak butuh JavaScript.
 - Konfirmasi hapus barang juga memakai `<details>`, tanpa `onclick`/`confirm()`.
+- Satu-satunya JavaScript adalah `resources/js/gacha.js` (animasi gacha, progressive enhancement). Tidak ada handler inline (`onclick`), semuanya lewat atribut `data-*`.
 
 ### Token warna (Tailwind `@theme` di `resources/css/app.css`)
 | Token | Hex | Dipakai untuk |
@@ -806,6 +863,8 @@ Saat batas terlampaui, pengguna diarahkan kembali dengan flash error, bukan hala
 | `muted` | #64748B | teks sekunder |
 
 Dipakai sebagai kelas biasa, misalnya `bg-tetsukon`, `text-akane-iro`, `border-line`.
+
+Token animasi di blok yang sama: `altar-shake`, `altar-orbit`, `altar-float`, `capsule-rattle`, `capsule-pop`, `reveal-rise`, `rays-spin`, `sparkle-burst`, `zonk-wobble`, `smoke-puff` (dipakai sebagai `motion-safe:animate-<nama>`, lihat 8.13a).
 
 ### Komponen Blade (`resources/views/components`)
 | Komponen | Props utama | Fungsi |
@@ -821,7 +880,7 @@ Dipakai sebagai kelas biasa, misalnya `bg-tetsukon`, `text-akane-iro`, `border-l
 | `<x-page-header>` | `title`, `subtitle`, `icon`; slot aksi | Judul halaman |
 | `<x-flash>` | (tanpa props) | Menampilkan `session('success')` dan `session('error')` |
 | `<x-nav-link>` | `route`, `icon` | Link navbar; tidak dirender kalau route belum ada (`Route::has`) |
-| `<x-match-meter>` | `matched`, `total`, `percentage`, `seller` | Kartu kecocokan wishlist dengan `<progress>` |
+| `<x-match-meter>` | `matched`, `total`, `percentage`, `seller`, `in-items`, `in-wishlist` | Kartu kecocokan wishlist dengan `<progress>` dan rincian etalase/wishlist |
 
 ### Halaman
 | View | URL |
@@ -833,6 +892,7 @@ Dipakai sebagai kelas biasa, misalnya `bg-tetsukon`, `text-akane-iro`, `border-l
 | `dashboard/buyer` | pesanan, wishlist, mutasi poin |
 | `dashboard/seller` | statistik, pesanan masuk, etalase |
 | `gacha/index`, `gacha/history` | altar dan riwayat gacha |
+| `gacha/partials/charge-dialog`, `gacha/partials/reveal-dialog` | dialog animasi gacha (di-include `gacha/index`) |
 | `admin/claims` | panel admin |
 | `auth/login`, `auth/register` | auth |
 | `errors/*` | halaman error |
@@ -921,7 +981,7 @@ Enam foto berasal dari `database/seeders/images` dan disalin ke `storage/app/pub
 - Runner: PHPUnit (`php artisan test`).
 - Database test: **MySQL `gacha_laravel_test`** (diatur di `phpunit.xml`), bukan SQLite, karena service memakai `lockForUpdate` dan SQL khusus MySQL (`CONCAT ... ESCAPE`). Database ini harus dibuat dulu dan bisa diakses user di `.env`.
 - Semua test memakai `RefreshDatabase`.
-- Hasil terakhir: **19 test, 86 assertion, semua lulus.**
+- Hasil terakhir: **22 test, 95 assertion, semua lulus.**
 
 | File | Yang diuji |
 |---|---|
@@ -929,6 +989,7 @@ Enam foto berasal dari `database/seeders/images` dan disalin ke `storage/app/pub
 | `PointsAwardTest` | poin diberikan sekali per pesanan dengan baris ledger yang benar; di bawah harga minimum tidak dapat poin; batas harian 200 |
 | `GachaTest` | saldo kurang ditolak tanpa perubahan; tarikan normal memotong 500 poin dan mencatat ledger `gacha_draw` + `gacha_draw_id`; klaim hanya oleh pemilik dan hanya sekali; unduh wallpaper hanya untuk pemilik |
 | `AuthorizationTest` | non-pemilik tidak bisa ubah/hapus barang; pemilik tidak bisa ubah barang booked; route admin ditolak untuk user biasa; admin menandai klaim dikirim; poin tersembunyi di profil orang lain |
+| `WishlistMatchTest` | wishlist identik dua user dihitung cocok (termasuk normalisasi spasi/huruf besar) dan tampil di profil; barang available dihitung, barang sold dan kategori berbeda tidak; tanpa wishlist hasilnya `null` |
 
 ---
 

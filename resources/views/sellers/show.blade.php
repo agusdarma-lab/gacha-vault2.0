@@ -44,7 +44,8 @@
     </x-card>
 
     @if ($match)
-        <x-match-meter class="mb-8" :matched="$match['matched']" :total="$match['total']" :percentage="$match['percentage']" :seller="$seller->username" />
+        <x-match-meter class="mb-8" :matched="$match['matched']" :total="$match['total']" :percentage="$match['percentage']" :seller="$seller->username"
+                       :in-items="$match['in_items']" :in-wishlist="$match['in_wishlist']" />
     @endif
 
     <x-page-header :title="$isOwner ? 'Etalase Kamu' : 'Etalase '.$seller->username" subtitle="Barang yang masih tersedia untuk dibeli." icon="fa-store">
