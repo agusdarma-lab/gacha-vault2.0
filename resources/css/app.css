@@ -1,0 +1,27 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+    --color-shikkoku: #0B131A;
+    --color-geppaku: #ECEEF2;
+    --color-akane-iro: #C22B38;
+    --color-ai-iro: #0E5B8E;
+    --color-tetsukon: #0C2B40;
+    --color-line: #D8DCE3;
+    --color-muted: #64748B;
+}
+
+@layer base {
+    body {
+        @apply bg-geppaku text-shikkoku;
+    }
+
+    h1, h2, h3 {
+        @apply text-tetsukon;
+    }
+}

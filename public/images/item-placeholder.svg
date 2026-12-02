@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Belum ada foto">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0C2B40"/>
+      <stop offset="0.55" stop-color="#0E5B8E"/>
+      <stop offset="1" stop-color="#0B131A"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#g)"/>
+  <g fill="none" stroke="#ECEEF2" stroke-opacity="0.7" stroke-width="16" stroke-linejoin="round">
+    <path d="M300 190 410 245v120l-110 55-110-55V245z"/>
+    <path d="M190 245l110 55 110-55M300 300v120"/>
+  </g>
+</svg>
