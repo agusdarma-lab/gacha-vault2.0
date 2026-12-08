@@ -94,3 +94,77 @@
         @apply text-tetsukon;
     }
 }
+
+/*
+ * Navbar.
+ * Font Awesome loads as unlayered CSS, so its `.fa-solid { display: inline-block }`
+ * beats Tailwind's layered `hidden` utility. Toggle icon states are therefore
+ * driven on wrapper spans, never on the <i> elements themselves.
+ */
+@layer components {
+    .nav-toggle-icon {
+        @apply absolute inset-0 flex items-center justify-center transition-all duration-200 ease-out;
+    }
+
+    .nav-toggle-close {
+        @apply rotate-90 scale-75 opacity-0;
+    }
+
+    .nav-toggle[aria-expanded='true'] .nav-toggle-bars {
+        @apply -rotate-90 scale-75 opacity-0;
+    }
+
+    .nav-toggle[aria-expanded='true'] .nav-toggle-close {
+        @apply rotate-0 scale-100 opacity-100;
+    }
+
+    .mobile-menu {
+        @apply pointer-events-none invisible origin-top-right -translate-y-2 scale-95 opacity-0;
+        transition:
+            opacity 200ms ease-out,
+            transform 200ms ease-out,
+            visibility 0s linear 200ms;
+    }
+
+    .mobile-menu[data-open] {
+        @apply pointer-events-auto visible translate-y-0 scale-100 opacity-100;
+        transition:
+            opacity 200ms ease-out,
+            transform 200ms ease-out,
+            visibility 0s linear 0s;
+    }
+
+    /* Hover underline that grows from the left under the link label. */
+    .nav-link-label {
+        @apply relative;
+    }
+
+    .nav-link-label::after {
+        @apply absolute -bottom-0.5 left-0 h-0.5 w-full origin-left scale-x-0 rounded-full bg-akane-iro transition-transform duration-200 ease-out content-[''];
+    }
+
+    .nav-link:hover .nav-link-label::after,
+    .nav-link:focus-visible .nav-link-label::after,
+    .nav-link[aria-current='page'] .nav-link-label::after {
+        @apply scale-x-100;
+    }
+
+    /* Catalog results swapped in by fetch. */
+    [data-catalog-results] {
+        @apply transition-opacity duration-200 ease-out;
+    }
+
+    [data-catalog-results][aria-busy='true'] {
+        @apply pointer-events-none opacity-50;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-toggle-icon,
+    .mobile-menu,
+    .mobile-menu[data-open],
+    .nav-link-label::after,
+    [data-catalog-results] {
+        transition: none;
+    }
+}

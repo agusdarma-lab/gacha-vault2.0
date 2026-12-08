@@ -29,16 +29,16 @@
                     {{ number_format($user->gacha_points, 0, ',', '.') }} poin
                 </span>
                 @if (Route::has('sellers.show'))
-                    <a href="{{ route('sellers.show', $user) }}" class="inline-flex items-center gap-2 text-sm font-semibold hover:text-geppaku/80">
+                    <a href="{{ route('sellers.show', $user) }}" class="inline-flex items-center gap-2 text-sm font-semibold transition-all duration-200 ease-out hover:text-geppaku/80">
                         <i class="fa-solid fa-circle-user" aria-hidden="true"></i>{{ $user->username }}
                     </a>
                 @else
                     <span class="inline-flex items-center gap-2 text-sm font-semibold"><i class="fa-solid fa-circle-user" aria-hidden="true"></i>{{ $user->username }}</span>
                 @endif
                 @if (Route::has('logout'))
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form method="POST" action="{{ route('logout') }}" data-logout-form>
                         @csrf
-                        <button type="submit" class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white">
+                        <button type="submit" class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-white/80 transition-all duration-200 ease-out hover:bg-white/10 hover:text-white">
                             <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>Keluar
                         </button>
                     </form>
@@ -51,12 +51,14 @@
             @endauth
         </div>
 
-        <details class="group relative md:hidden">
-            <summary class="flex cursor-pointer list-none items-center rounded-lg p-2 hover:bg-white/10" aria-label="Buka menu">
-                <i class="fa-solid fa-bars text-xl group-open:hidden" aria-hidden="true"></i>
-                <i class="fa-solid fa-xmark hidden text-xl group-open:inline" aria-hidden="true"></i>
-            </summary>
-            <div class="absolute right-0 mt-3 flex w-64 flex-col gap-1 rounded-xl bg-tetsukon p-3 shadow-xl ring-1 ring-white/10">
+        <div class="relative md:hidden" data-mobile-nav>
+            <button type="button" class="nav-toggle relative flex size-10 items-center justify-center rounded-lg transition-all duration-200 ease-out hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                    aria-label="Buka menu" aria-expanded="false" aria-controls="mobile-menu"
+                    data-label-open="Buka menu" data-label-close="Tutup menu" data-mobile-nav-toggle>
+                <span class="nav-toggle-icon nav-toggle-bars" aria-hidden="true"><i class="fa-solid fa-bars text-xl"></i></span>
+                <span class="nav-toggle-icon nav-toggle-close" aria-hidden="true"><i class="fa-solid fa-xmark text-xl"></i></span>
+            </button>
+            <div id="mobile-menu" class="mobile-menu absolute right-0 mt-3 flex w-64 flex-col gap-1 rounded-xl bg-tetsukon p-3 shadow-xl ring-1 ring-white/10" data-mobile-nav-panel>
                 @auth
                     <span class="mb-2 inline-flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2 text-sm font-semibold">
                         <i class="fa-solid fa-coins text-amber-300" aria-hidden="true"></i>
@@ -73,9 +75,9 @@
                         <x-nav-link route="admin.claims.index" icon="fa-shield-halved">Admin</x-nav-link>
                     @endif
                     @if (Route::has('logout'))
-                        <form method="POST" action="{{ route('logout') }}">
+                        <form method="POST" action="{{ route('logout') }}" data-logout-form>
                             @csrf
-                            <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-white/80 hover:bg-white/10 hover:text-white">
+                            <button type="submit" class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-white/80 transition-all duration-200 ease-out hover:bg-white/10 hover:text-white">
                                 <i class="fa-solid fa-right-from-bracket w-4" aria-hidden="true"></i>Keluar
                             </button>
                         </form>
@@ -85,6 +87,6 @@
                     <x-nav-link route="register" icon="fa-user-plus">Daftar</x-nav-link>
                 @endauth
             </div>
-        </details>
+        </div>
     </nav>
 </header>
